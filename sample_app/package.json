@@ -9,10 +9,12 @@
   "license": "BSD-3-Clause",
   "copyright": "Copyright © 2026 Alex313031",
   "repository": "https://github.com/Alex313031/electron-legacy",
+  "homepage": "https://github.com/Alex313031/electron-legacy#readme",
   "main": "./src/app.js",
   "engines": {
     "node": ">=22"
   },
+  "private": true,
   "scripts": {
     "test": "npm run eslint ; npm run stylelint",
     "lint": "npm run eslint ; npm run stylelint",
