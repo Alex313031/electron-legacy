@@ -58,7 +58,7 @@ diff --git a/electron/shell/app/electron_main_delegate.cc b/electron/shell/app/e
 +  // token and is not affected; Server 2003 and XP x64 (5.2) are. No sandbox.
 +  if (IsBrowserProcess() &&
 +      !command_line->HasSwitch(sandbox::policy::switches::kNoSandbox) &&
-+      base::win::GetVersion() > base::win::Version::XP) {
++      base::win::GetVersion() >= base::win::Version::SERVER_2003) {
 +    base::FilePath exe;
 +    wchar_t volume[MAX_PATH + 1] = {};
 +    if (base::PathService::Get(base::FILE_EXE, &exe) &&
