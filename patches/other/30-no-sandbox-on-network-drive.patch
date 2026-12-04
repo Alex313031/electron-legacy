@@ -2,17 +2,25 @@ Title: Run without the sandbox when started from a network drive
 Origin: electron-legacy (this repo)
 
 Started from a mapped share, a UNC path or a VirtualBox shared folder, Electron
-crashes on Vista and later and runs on XP. --no-sandbox makes it run, which is
-how the cause was confirmed.
+crashes on everything after XP and runs on XP. --no-sandbox makes it run, which
+is how the cause was confirmed.
 
-A sandboxed child is started at low integrity on a restricted token, and the
-network redirector does not serve that token the files the child is made of.
-XP has no integrity levels. Turning UAC off does not change this: the sandbox
-lowers the integrity level of its children itself.
+A sandboxed child is started on a restricted token, at low integrity from
+Vista on, and the network redirector does not serve that token the files the
+child is made of. Turning UAC off does not change this: the sandbox lowers the
+integrity level of its children itself.
+
+XP is the exception because of how the child is started, not because it has no
+integrity levels. sandbox/policy/win/sandbox_win.cc gives the child's first
+thread an unrestricted token on XP (5.1) and a restricted one on anything
+newer, and "newer" includes Server 2003 and XP x64 (5.2). There every
+sandboxed child, 32 or 64 bit, is created and then exits with code 128 before
+it can log anything, which is what the first version of this patch, written
+for Vista and later only, left in place.
 
 So the browser process looks at the volume its executable is on, and if that
-is a remote one, on Vista or later, adds --no-sandbox itself and logs that it
-did. In ElectronMainDelegate::BasicStartupComplete, beside the existing
+is a remote one, on anything after XP, adds --no-sandbox itself and logs that
+it did. In ElectronMainDelegate::BasicStartupComplete, beside the existing
 ELECTRON_DISABLE_SANDBOX check, which is early enough for the same reason that
 one is: nothing has asked whether there is a sandbox yet. The children are
 given the switch by the browser, as they are when it is typed.
@@ -44,13 +52,13 @@ diff --git a/electron/shell/app/electron_main_delegate.cc b/electron/shell/app/e
 +#if BUILDFLAG(IS_WIN)
 +  // electron-legacy: started from a network drive -- a mapped share, a UNC
 +  // path, a VirtualBox shared folder -- every sandboxed child dies at launch
-+  // on Vista and later. It runs at low integrity on a restricted token, and
-+  // the network redirector will not serve that token the files the child is
-+  // made of. XP has no integrity levels and is not affected. Run without the
-+  // sandbox there, which is what the user would have to find out to do.
++  // on everything after XP. It starts on a restricted token, at low integrity
++  // from Vista on, and the network redirector will not serve that token the
++  // files the child is made of. XP (5.1) starts its children on an unrestricted
++  // token and is not affected; Server 2003 and XP x64 (5.2) are. No sandbox.
 +  if (IsBrowserProcess() &&
 +      !command_line->HasSwitch(sandbox::policy::switches::kNoSandbox) &&
-+      base::win::GetVersion() >= base::win::Version::VISTA) {
++      base::win::GetVersion() > base::win::Version::XP) {
 +    base::FilePath exe;
 +    wchar_t volume[MAX_PATH + 1] = {};
 +    if (base::PathService::Get(base::FILE_EXE, &exe) &&
