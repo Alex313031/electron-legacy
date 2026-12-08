@@ -1,0 +1,41 @@
+Title: A failed EventSetInformation is not a failed provider registration
+Origin: electron-legacy (this repo)
+
+On Windows 8.1 every process logs, at start:
+
+  ERROR:base\trace_event\trace_logging_minimal_win.cc: Provider resistration
+    failure
+
+The provider is registered: EventRegister succeeds. What fails is the call
+after it, EventSetInformation with EventProviderSetTraits, which gives the
+provider its TraceLogging name. Windows 8 and 8.1 have the function but not
+that information class, which came to them with a later update. Windows 7
+does not have the function at all, so nothing is called and nothing fails;
+Windows 10 has both. That is why only 8 and 8.1 show the message.
+
+The code says "best-effort, ignore failure" and then stores the result in the
+variable the function returns, so the caller is told the registration failed.
+Stop storing it. Events are written either way; without the traits a
+consumer sees the provider by its GUID and not by its name.
+
+diff --git a/base/trace_event/trace_logging_minimal_win.cc b/base/trace_event/trace_logging_minimal_win.cc
+--- a/base/trace_event/trace_logging_minimal_win.cc
++++ b/base/trace_event/trace_logging_minimal_win.cc
+@@ -227,10 +227,13 @@
+         reinterpret_cast<decltype(&::EventSetInformation)>(
+             GetProcAddress(eventing_lib, "EventSetInformation"));
+     if (event_set_information_ptr) {
+-      // Best-effort, ignore failure.
+-      status = event_set_information_ptr(reg_handle_, EventProviderSetTraits,
+-                                         provider_metadata_,
+-                                         provider_metadata_size_);
++      // Best-effort, ignore failure -- and that means not handing it to the
++      // caller as the result of the registration either. Windows 8 and 8.1
++      // have EventSetInformation but not the EventProviderSetTraits class,
++      // which came to them with a later update, so the call fails there on
++      // a provider that EventRegister has just registered successfully.
++      event_set_information_ptr(reg_handle_, EventProviderSetTraits,
++                                provider_metadata_, provider_metadata_size_);
+     }
+ 
+     FreeLibrary(eventing_lib);

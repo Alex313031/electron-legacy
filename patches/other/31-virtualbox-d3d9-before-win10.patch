@@ -1,0 +1,56 @@
+Title: Use Direct3D 9 on VirtualBox before Windows 10
+Origin: electron-legacy (this repo)
+
+In a Windows 7 guest on VirtualBox, with its graphics driver (PCI vendor
+0x80ee), the window flashes white on start, sometimes stays white until it is
+resized or moved, and the GPU process is restarted over and over:
+
+  SwapChain11.cpp (rx::SwapChain11::present): Present failed: the D3D11
+    device was removed, HRESULT: 0x887A0020
+  GPU process exited unexpectedly: exit_code=34
+
+0x887A0020 is DXGI_ERROR_DRIVER_INTERNAL_ERROR: the driver gives up when
+ANGLE presents its swap chain to the window. After three such restarts
+Chromium stops using the GPU; before that, frames do not reach the window,
+and what shows is its white background.
+
+It is not the partial present: disable_post_sub_buffers_for_onscreen_surfaces
+changes nothing. --use-angle=d3d9 and --disable-gpu-compositing both make it
+go away, so Direct3D 11 itself is what the driver cannot do here, and its
+Direct3D 9 can.
+
+This is the path taken when there is no DirectComposition, which upstream
+only meets when it is switched off: from Windows 10 on the window is
+presented through DirectComposition instead, and nothing is known to be wrong
+there. So the entry is for VirtualBox on anything older than Windows 10, and
+turns Direct3D 11 off, which leaves ANGLE on Direct3D 9. disable_d3d11 is the
+workaround the list already uses for old drivers of other vendors.
+
+The id is the next free one. If upstream takes it for an entry of its own,
+this one needs another.
+
+diff --git a/gpu/config/gpu_driver_bug_list.json b/gpu/config/gpu_driver_bug_list.json
+--- a/gpu/config/gpu_driver_bug_list.json
++++ b/gpu/config/gpu_driver_bug_list.json
+@@ -345,6 +345,21 @@
+       ]
+     },
+     {
++      "id": 504,
++      "description": "VirtualBox's Direct3D 11 loses the device when presenting to a window without DirectComposition",
++      "os": {
++        "type": "win",
++        "version": {
++          "op": "<",
++          "value": "10.0"
++        }
++      },
++      "vendor_id": "0x80ee",
++      "features": [
++        "disable_d3d11"
++      ]
++    },
++    {
+       "id": 93,
+       "description": "The GL implementation on the Android emulator has problems with PBOs.",
+       "cr_bugs": [340882],

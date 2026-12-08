@@ -1,0 +1,70 @@
+Title: Give up on Direct3D 9 device caps after two retries
+Origin: electron-legacy (this repo)
+
+On Windows XP and Server 2003 without a Direct3D-capable display driver --
+the standard VGA driver, most virtual machines -- every start logs, twice:
+
+  eglInitialize: No available renderers. Failed to get device caps after 10
+    attempts, HRESULT: 0x8876086A
+
+and takes about 2.5 seconds longer than it has to. 0x8876086A is
+D3DERR_NOTAVAILABLE. Renderer9::initialize asks for the device caps up to ten
+times, a tenth of a second apart, on the theory that the driver may be
+initializing or recovering; with no driver to wait for it gets the same
+answer ten times, and Chromium initializes the display twice before it
+settles for software rendering. The timestamps in the log put each round at
+1.1 to 1.4 seconds.
+
+Three attempts now: the first and two retries, and no sleep after the last,
+so a machine with nothing to offer is done in two tenths of a second. A
+driver that is slow to come up still gets its two retries.
+
+The failure is handled as before, by the check patch 20 added after the loop;
+only the count and the message change.
+
+diff --git a/third_party/angle/src/libANGLE/renderer/d3d/d3d9/Renderer9.cpp b/third_party/angle/src/libANGLE/renderer/d3d/d3d9/Renderer9.cpp
+--- a/third_party/angle/src/libANGLE/renderer/d3d/d3d9/Renderer9.cpp
++++ b/third_party/angle/src/libANGLE/renderer/d3d/d3d9/Renderer9.cpp
+@@ -251,10 +251,16 @@
+     // nothing has succeeded yet.
+     HRESULT result = E_FAIL;
+ 
+-    // Give up on getting device caps after about one second.
++    // Try for the device caps three times: once, and two retries a tenth of a second
++    // apart, for a driver that is still initializing or recovering. Upstream retries
++    // for about a second, which is a second of every start on a machine that has no
++    // Direct3D-capable display driver at all -- Windows XP or Server 2003 on the
++    // standard VGA driver, or in a virtual machine -- since there the answer is
++    // D3DERR_NOTAVAILABLE every time, and Chromium initializes the display twice.
++    constexpr int kGetDeviceCapsAttempts = 3;
+     {
+         ANGLE_TRACE_EVENT0("gpu.angle", "GetDeviceCaps");
+-        for (int i = 0; i < 10; ++i)
++        for (int i = 0; i < kGetDeviceCapsAttempts; ++i)
+         {
+             result = mD3d9->GetDeviceCaps(mAdapter, mDeviceType, &mDeviceCaps);
+             if (SUCCEEDED(result))
+@@ -263,7 +269,12 @@
+             }
+             else if (result == D3DERR_NOTAVAILABLE)
+             {
+-                Sleep(100);  // Give the driver some time to initialize/recover
++                // Give the driver some time to initialize/recover, unless this was
++                // the last attempt and there is nothing left to wait for.
++                if (i + 1 < kGetDeviceCapsAttempts)
++                {
++                    Sleep(100);
++                }
+             }
+             else if (FAILED(result))  // D3DERR_OUTOFVIDEOMEMORY, E_OUTOFMEMORY,
+                                       // D3DERR_INVALIDDEVICE, or another error we can't recover
+@@ -284,7 +295,8 @@
+         if (FAILED(result))
+         {
+             std::ostringstream err;
+-            err << "Failed to get device caps after 10 attempts, " << gl::FmtHR(result);
++            err << "Failed to get device caps after " << kGetDeviceCapsAttempts
++                << " attempts, " << gl::FmtHR(result);
+             return egl::Error(EGL_NOT_INITIALIZED, D3D9_INIT_OTHER_ERROR, err.str());
+         }
+     }

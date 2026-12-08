@@ -27,3 +27,6 @@
 28-relauncher-wait-on-xp.patch
 29-gles2-fallback-on-linux.patch
 30-no-sandbox-on-network-drive.patch
+31-virtualbox-d3d9-before-win10.patch
+32-etw-traits-failure-is-not-registration-failure.patch
+33-angle-d3d9-two-retries.patch
