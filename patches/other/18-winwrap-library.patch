@@ -73,7 +73,7 @@ index 3f29da4cf6..deacbac9fa 100644
 +  # build: this is winwrap 0.5.2. Bump it here, and WINWRAP_REV in
 +  # patches/node/build_node.sh with it, to take a newer one.
 +  'src/third_party/winwrap': {
-+      'url': 'https://github.com/Alex313031/winwrap.git' + '@' + '1f5e3f0561e0e0deefb6727e3893918a38903bd8',
++      'url': 'https://github.com/Alex313031/winwrap.git' + '@' + '45c855ee3ad3c67ba14defc0d62ec60ecb429da0',
 +      'condition': 'checkout_win',
 +  },
 +
