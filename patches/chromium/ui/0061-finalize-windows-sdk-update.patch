@@ -6,7 +6,7 @@ diff --git a/ui/views/win/hwnd_message_handler.h b/ui/views/win/hwnd_message_han
 index 3c371d3e624a1..deba19101c4e7 100644
 --- a/ui/views/win/hwnd_message_handler.h
 +++ b/ui/views/win/hwnd_message_handler.h
-@@ -269,6 +269,19 @@ class VIEWS_EXPORT HWNDMessageHandler : public gfx::WindowImpl,
+@@ -269,5 +269,18 @@ class VIEWS_EXPORT HWNDMessageHandler : public gfx::WindowImpl,
    bool HasSystemFrame() const;
  
   private:
@@ -25,4 +25,3 @@ index 3c371d3e624a1..deba19101c4e7 100644
 +
    friend class ::views::test::DesktopWindowTreeHostWinTestApi;
  
-   class ScopedWndProcDepth;
