@@ -14,7 +14,7 @@ In your `package.json`:
 ```json
 {
   "devDependencies": {
-    "electron": "git+https://github.com/Alex313031/electron-legacy#v44.11.5"
+    "electron": "git+https://github.com/Alex313031/electron-legacy#v44.12.1"
   }
 }
 ```

@@ -4,8 +4,8 @@ A medium-to-high level tour of the `electron/electron` repository: how it grafts
 itself onto Chromium, how it patches its upstreams, how a build is assembled,
 and how the pieces fit together at runtime.
 
-Written against the Electron **44.11.6** tree (Chromium 152.0.7977.169, Node
-v24.22.3). Specific line numbers are deliberately avoided; file paths and target
+Written against the Electron **44.12.1** tree (Chromium 152.0.7977.169, Node
+v24.23.0). Specific line numbers are deliberately avoided; file paths and target
 names are given so you can go look. Everything here describes the *Electron*
 repo, not Chromium, and not this repo's own build scripts.
 
@@ -195,30 +195,35 @@ still gets a fresh mtime.
 ## 4. The patch system
 
 Everything outside `src/electron` that Electron needs to modify is modified via
-patches. 663 patches across 21 targets in this tree:
+patches. 1086 patches across 24 targets in this tree:
 
 | Target | Patches | Repo |
 |---|---:|---|
-| `chromium` | 402 | `src` |
-| `v8` | 66 | `src/v8` |
-| `node` | 64 | `src/third_party/electron_node` |
-| `angle` | 54 | `src/third_party/angle` |
-| `skia` | 14 | `src/third_party/skia` |
-| `dawn` | 12 | `src/third_party/dawn` |
+| `chromium` | 633 | `src` |
+| `v8` | 156 | `src/v8` |
+| `angle` | 86 | `src/third_party/angle` |
+| `node` | 66 | `src/third_party/electron_node` |
+| `skia` | 50 | `src/third_party/skia` |
+| `dawn` | 28 | `src/third_party/dawn` |
 | `nan` | 11 | `src/third_party/nan` |
-| `pdfium` | 10 | `src/third_party/pdfium` |
+| `pdfium` | 11 | `src/third_party/pdfium` |
 | `devtools_frontend` | 8 | `src/third_party/devtools-frontend/src` |
-| `ffmpeg` | 4 | `src/third_party/ffmpeg` |
+| `webrtc` | 7 | `src/third_party/webrtc` |
+| `ffmpeg` | 5 | `src/third_party/ffmpeg` |
+| `icu` | 4 | `src/third_party/icu` |
+| `dxc` | 3 | `src/third_party/dawn/third_party/directx-shader-compiler/src` |
 | `fontconfig` | 3 | `src/third_party/fontconfig/src` |
-| `boringssl`, `libyuv`, `ReactiveObjC`, `squirrel.mac`, `webrtc` | 2 each | ... |
-| `icu`, `libaom`, `libvpx`, `perfetto`, `sqlite` | 1 each | ... |
+| `boringssl`, `libvpx`, `libyuv`, `ReactiveObjC`, `squirrel.mac` | 2 each | ... |
+| `leveldb`, `libaom`, `perfetto`, `sqlite`, `zstd` | 1 each | ... |
 
 Do not trust those numbers for long. They are a snapshot of one point release,
 and the count climbs steeply within a release line as security fixes are
-backported: 44.10.2 -> 44.11.1 added **136 patches** without moving the pinned
-Chromium or Node revision at all: `chromium` +70, `v8` +35, `angle` +8. Many
-are literally named `cherry-pick-<sha>.patch`. The structure is what is stable
-here; the arithmetic is not.
+backported: 44.12.0 -> 44.12.1 was a single commit that added **232 patches**
+without touching `DEPS` at all, so with the same pinned Chromium and Node:
+`chromium` +119, `v8` +62, `angle` +19, `skia` +17, `dawn` +9. Many are
+literally named `cherry-pick-<sha>.patch`. An earlier snapshot of this table,
+from the 44.11 line, had 663 patches in 21 targets. The structure is what is
+stable here; the arithmetic is not.
 
 `patches/config.json` is the source of truth for which targets exist and where
 each applies, and each directory's `.patches` file for the order within it.

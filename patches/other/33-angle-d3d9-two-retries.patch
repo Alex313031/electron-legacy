@@ -22,6 +22,12 @@ driver that is slow to come up still gets its two retries.
 The failure is handled as before, by the check patch 20 added after the loop;
 only the count and the message change.
 
+Tested with 44.12.1 on Windows XP, Server 2003 and Vista: the window is up
+noticeably sooner on all three. On Vista, where Direct3D 9 does work, the
+first attempt sometimes fails and the second succeeds, which the two retries
+cover. On Windows XP with a real display driver (Radeon HD 6750) Direct3D 9
+initializes without a flag.
+
 diff --git a/third_party/angle/src/libANGLE/renderer/d3d/d3d9/Renderer9.cpp b/third_party/angle/src/libANGLE/renderer/d3d/d3d9/Renderer9.cpp
 --- a/third_party/angle/src/libANGLE/renderer/d3d/d3d9/Renderer9.cpp
 +++ b/third_party/angle/src/libANGLE/renderer/d3d/d3d9/Renderer9.cpp
