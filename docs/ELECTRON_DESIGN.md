@@ -4,7 +4,7 @@ A medium-to-high level tour of the `electron/electron` repository: how it grafts
 itself onto Chromium, how it patches its upstreams, how a build is assembled,
 and how the pieces fit together at runtime.
 
-Written against the Electron **44.12.1** tree (Chromium 152.0.7977.169, Node
+Written against the Electron **44.12.2** tree (Chromium 152.0.7977.169, Node
 v24.23.0). Specific line numbers are deliberately avoided; file paths and target
 names are given so you can go look. Everything here describes the *Electron*
 repo, not Chromium, and not this repo's own build scripts.
@@ -195,11 +195,11 @@ still gets a fresh mtime.
 ## 4. The patch system
 
 Everything outside `src/electron` that Electron needs to modify is modified via
-patches. 1086 patches across 24 targets in this tree:
+patches. 1081 patches across 24 targets in this tree:
 
 | Target | Patches | Repo |
 |---|---:|---|
-| `chromium` | 633 | `src` |
+| `chromium` | 628 | `src` |
 | `v8` | 156 | `src/v8` |
 | `angle` | 86 | `src/third_party/angle` |
 | `node` | 66 | `src/third_party/electron_node` |

@@ -1,12 +1,12 @@
 {
-  "chromedriver-v44.12.1-win32-ia32.zip": "ef7435f8df052658ec29889d19ea95d3dfda27f2367724ea71915ae82fbe45cb",
-  "chromedriver-v44.12.1-win32-x64.zip": "93b6bf9f46c0d584a3db298bd0437895567d7c43c6b2302c1ccc352dafb0db3e",
-  "electron-v44.12.1-win32-ia32.zip": "1301c53828d53eb539016fe8fdf777e7a58e04b95b03d995e48ac3b54d56e80a",
-  "electron-v44.12.1-win32-x64.zip": "e6aef62e609560a1d3e18131a7e1585c1279077ff0ebf080add432df72c19637",
-  "ffmpeg-v44.12.1-win32-ia32.zip": "4512a98d2f11362487abcc07bbeef9d7aaa04c6b71c62ec9eef3861e3474c553",
-  "ffmpeg-v44.12.1-win32-x64.zip": "9b8e2e149ca61ecd4b996ecf250950e8073f0d43e59a0991778f3405ede8ad81",
-  "mksnapshot-v44.12.1-win32-ia32.zip": "d72968c3bafbc464dde45bbd6fec4c3feb712e015eca112d18dcc93e328e3328",
-  "mksnapshot-v44.12.1-win32-x64.zip": "fc7c89fbec9c6a95879c0cf4b6100831f5b74f70a8d9fb98c8d2f02857e8ea41",
-  "electron-api.json": "b92f75e4775667129f9a71b16ff142c642c9e9f49867b5836babc9b75b04c7f4",
-  "electron.d.ts": "d0134952123d92eaf5748189421e9231795e542dedc702345f73a7d3728f1319"
+  "chromedriver-v44.12.2-win32-ia32.zip": "a60910302ba0cb59fad640ff863d0c0e8e52803578b7c7046dbb82510b9f796d",
+  "chromedriver-v44.12.2-win32-x64.zip": "b394eb5316e4c613be63e2fd80792a8ff909d42c2e527f46f55fc04b73de64dc",
+  "electron-v44.12.2-win32-ia32.zip": "b17200272c5dbdb5b80e15c7b4b68435c35573ceb3bc5b1369dafd9fa32501aa",
+  "electron-v44.12.2-win32-x64.zip": "b7d7d68fe43b3c1d88fd54e8c0dc2df5d4b4c8d08bcf66fefe9d7d27c819bda4",
+  "ffmpeg-v44.12.2-win32-ia32.zip": "8efc3e1942827e3c8ef76ed58b1cc6559898000a093c12b715229b2090e6debc",
+  "ffmpeg-v44.12.2-win32-x64.zip": "02647920e06a5b69762f5cb182940b0e1bb8ed9ca4d440b1a3c17abaea75b586",
+  "mksnapshot-v44.12.2-win32-ia32.zip": "3dcaf3129c34769089618b2cb10a5aeffeae69b475c4c4428674554a730a43a7",
+  "mksnapshot-v44.12.2-win32-x64.zip": "bb6913c07aba19a1bbe31fb21c01f11c42a7ad8165b48e5f5e61b2e19059a9a8",
+  "electron-api.json": "ec868cb66a26cb4da82066604f4c0bfd4550ebf4b3c4becca306f95243a3503f",
+  "electron.d.ts": "6ba1498a5dcdf3456a4df6f52145322ed80babb3ec80cf42fb614d83823ab5af"
 }
