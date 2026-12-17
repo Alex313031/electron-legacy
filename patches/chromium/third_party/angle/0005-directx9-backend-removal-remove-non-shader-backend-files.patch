@@ -1,6 +1,9 @@
 Title: DirectX9 Backend Removal: Remove non-shader backend files
 Upstream-Commit: c1f9769be2c257fb0edcd7f735d6dd9be6d01d99 (2026/7/7 5:40:13) DirectX9 Backend Removal: Remove non-shader backend files
 Origin: e3kskoy7wqk/Electron-for-windows-7 v44.2.0 chromium/c1f9769be2c257fb0edcd7f735d6dd9be6d01d99.diff
+Rebased-44.13.1: in VaryingPacking.cpp the mat2 condition this patch turns into an `else
+if` gained `|| packedVarying.isStructField()` upstream (Electron ANGLE cherry-pick); the
+D3D9 pack mode check is restored in front of it as before.
 
 diff --git a/BUILD.gn b/BUILD.gn
 index ecaf0f3f39..c831acc0c0 100644
@@ -496,10 +499,9 @@ index 389f95a262..97727e0116 100644
          packMode = PackMode::WEBGL_STRICT;
      }
 diff --git a/src/libANGLE/VaryingPacking.cpp b/third_party/angle/src/libANGLE/VaryingPacking.cpp
-index 4d404791c9..9076142d36 100644
 --- a/third_party/angle/src/libANGLE/VaryingPacking.cpp
 +++ b/third_party/angle/src/libANGLE/VaryingPacking.cpp
-@@ -148,10 +148,11 @@ GLint GetMaxShaderOutputVectors(const Caps &caps, ShaderType shaderStage)
+@@ -148,10 +148,11 @@ GLint GetMaxShaderOutputVectors(const Ca
  
  bool ShouldSkipPackedVarying(const sh::ShaderVariable &varying, PackMode packMode)
  {
@@ -514,7 +516,7 @@ index 4d404791c9..9076142d36 100644
  }
  
  std::vector<unsigned int> StripVaryingArrayDimension(const sh::ShaderVariable *frontVarying,
-@@ -362,9 +363,16 @@ bool VaryingPacking::packVaryingIntoRegisterMap(PackMode packMode,
+@@ -362,6 +363,13 @@ bool VaryingPacking::packVaryingIntoRegi
      unsigned int varyingRows    = gl::VariableRowCount(transposedType);
      unsigned int varyingColumns = gl::VariableColumnCount(transposedType);
  
@@ -527,12 +529,19 @@ index 4d404791c9..9076142d36 100644
 +
      // "Variables of type mat2 occupies 2 complete rows."
      // For non-WebGL contexts, we allow mat2 to occupy only two columns per row.
--    if (packMode == PackMode::WEBGL_STRICT && varying.type == GL_FLOAT_MAT2)
-+    else if (packMode == PackMode::WEBGL_STRICT && varying.type == GL_FLOAT_MAT2)
+     // While GLSL ES 3.00 section 11 ("Counting of Inputs and Outputs") assumes structures are
+@@ -370,8 +378,8 @@ bool VaryingPacking::packVaryingIntoRegi
+     // per GLSL ES 3.20 sections 4.4.1 and 4.4.2. Reserve a full 4-component row for each struct
+     // or I/O block field so fields cannot wrap into other columns or share a row with other
+     // varyings.
+-    if ((packMode == PackMode::WEBGL_STRICT && varying.type == GL_FLOAT_MAT2) ||
+-        packedVarying.isStructField())
++    else if ((packMode == PackMode::WEBGL_STRICT && varying.type == GL_FLOAT_MAT2) ||
++             packedVarying.isStructField())
      {
          varyingColumns = 4;
      }
-@@ -976,6 +984,13 @@ bool VaryingPacking::packUserVaryings(gl::InfoLog &infoLog,
+@@ -1002,6 +1010,13 @@ bool VaryingPacking::packUserVaryings(gl
                                           : packedVarying.backVarying.stage;
              infoLog << "Could not pack varying " << packedVarying.fullName(eitherStage);
  

@@ -6,6 +6,9 @@ bare `continue;` in syncCurrentValueAttribs. Upstream has since added a statemen
 that block (mDirtyCurrentValueAttribs.reset), so the braces are now required and the
 hunk was cosmetic anyway -- nothing it did is needed for the DirectX 9 removal this
 patch reverts.
+Rebased-44.13.1: the context after updateVertexOffsetsForPointSpritesEmulation follows
+generateSwizzle's new signature, which gained a sampler state argument in Electron's
+ANGLE cherry-pick "D3D11: Invalidate swizzle cache on PBO fast unpack". No code change.
 
 diff --git a/src/compiler/translator/hlsl/OutputHLSL.cpp b/src/compiler/translator/hlsl/OutputHLSL.cpp
 index 0021413d95..39c19d63e3 100644
@@ -918,9 +921,9 @@ index d81a5c7882..fc97c62cbb 100644
 +    return angle::Result::Continue;
 +}
 +
- angle::Result StateManager11::generateSwizzle(const gl::Context *context, gl::Texture *texture)
- {
-     if (!texture)
+ angle::Result StateManager11::generateSwizzle(const gl::Context *context,
+                                               gl::Texture *texture,
+                                               const gl::SamplerState &samplerState)
 diff --git a/src/libANGLE/renderer/d3d/d3d11/StateManager11.h b/src/libANGLE/renderer/d3d/d3d11/StateManager11.h
 index 619e718467..5d0f3d015c 100644
 --- a/third_party/angle/src/libANGLE/renderer/d3d/d3d11/StateManager11.h

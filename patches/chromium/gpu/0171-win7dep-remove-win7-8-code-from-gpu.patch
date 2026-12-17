@@ -1,12 +1,13 @@
 Title: win7dep: Remove Win7/8 code from gpu/*
 Upstream-Commit: 2456509b2191fccc11b55e5cb287a9b210a71c45 (2023/1/18 3:45:13) win7dep: Remove Win7/8 code from gpu/*
 Origin: e3kskoy7wqk/Electron-for-windows-7 v44.2.0 chromium/2456509b2191fccc11b55e5cb287a9b210a71c45.diff
+Rebased-44.13.1: gpu_info_collector_win.cc context and offsets refreshed after
+Electron's cherry-pick b60b30bf328e reworked the file. No code change.
 
 diff --git a/gpu/config/gpu_info_collector_win.cc b/gpu/config/gpu_info_collector_win.cc
-index fd4c295d1f38b..cb0230755c272 100644
 --- a/gpu/config/gpu_info_collector_win.cc
 +++ b/gpu/config/gpu_info_collector_win.cc
-@@ -8,6 +8,11 @@
+@@ -5,6 +5,11 @@
  #include "gpu/config/gpu_info_collector.h"
  
  // C system before C++ system.
@@ -18,7 +19,7 @@ index fd4c295d1f38b..cb0230755c272 100644
  #include <DirectML.h>
  #include <d3d11.h>
  #include <d3d11_3.h>
-@@ -27,7 +32,7 @@
+@@ -34,7 +39,7 @@
  #include "gpu/config/gpu_util.h"
  #include "third_party/microsoft_dxheaders/src/include/directx/d3d12.h"
  #include "third_party/microsoft_dxheaders/src/include/directx/dxcore.h"
@@ -27,9 +28,9 @@ index fd4c295d1f38b..cb0230755c272 100644
  #include "ui/gl/direct_composition_support.h"
  #include "ui/gl/gl_angle_util_win.h"
  #include "ui/gl/gl_display.h"
-@@ -158,6 +163,20 @@ bool GetActiveAdapterLuid(LUID* luid) {
- 
- }  // namespace
+@@ -161,6 +166,20 @@ bool GetActiveAdapterLuid(LUID* luid) {
+   return true;
+ }
  
 +#if BUILDFLAG(GOOGLE_CHROME_BRANDING) && defined(OFFICIAL_BUILD)
 +// This function has a real implementation for official builds that can
@@ -48,7 +49,7 @@ index fd4c295d1f38b..cb0230755c272 100644
  // This has to be called after a context is created, active GPU is identified,
  // and GPU driver bug workarounds are computed again. Otherwise the workaround
  // `disable_direct_composition_video_overlays` may not be correctly applied.
-@@ -192,6 +211,10 @@ bool CollectDriverInfoD3D(GPUInfo* gpu_info) {
+@@ -340,6 +359,10 @@ bool CollectDriverInfoD3D(GPUInfo* gpu_i
    if (FAILED(hr))
      return false;
  
@@ -59,7 +60,7 @@ index fd4c295d1f38b..cb0230755c272 100644
    UINT i;
    Microsoft::WRL::ComPtr<IDXGIAdapter> dxgi_adapter;
    for (i = 0; SUCCEEDED(dxgi_factory->EnumAdapters(i, &dxgi_adapter)); i++) {
-@@ -218,6 +241,20 @@ bool CollectDriverInfoD3D(GPUInfo* gpu_info) {
+@@ -369,6 +392,20 @@ bool CollectDriverInfoD3D(GPUInfo* gpu_i
        DLOG(ERROR) << "Unable to retrieve the umd version of adapter: "
                    << device.device_string << " HR: " << std::hex << hr;
      }
@@ -80,7 +81,7 @@ index fd4c295d1f38b..cb0230755c272 100644
      if (i == 0) {
        gpu_info->gpu = device;
      } else {
-@@ -225,6 +262,23 @@ bool CollectDriverInfoD3D(GPUInfo* gpu_info) {
+@@ -376,6 +413,23 @@ bool CollectDriverInfoD3D(GPUInfo* gpu_i
      }
    }
  

@@ -1,6 +1,8 @@
 Title: Remove FontSrcLocalMatching flag
 Upstream-Commit: 304f0cb3bf1b1409bee44c03731ced9c1217ffd2 (2026/4/15 0:35:34) Remove FontSrcLocalMatching flag
 Origin: e3kskoy7wqk/Electron-for-windows-7 v44.2.0 chromium/304f0cb3bf1b1409bee44c03731ced9c1217ffd2.diff
+Rebased-44.13.1: runtime_enabled_features.json5 context refreshed (new neighbouring
+entry FontSinglePassTextIntercepts). No code change.
 
 diff --git a/content/browser/browser_main_loop.cc b/content/browser/browser_main_loop.cc
 index 13fdad8479b84..59ce303377887 100644
@@ -387,22 +389,21 @@ index e09a9f4bc3326..f35e19882bc6c 100644
  
    return true;
 diff --git a/third_party/blink/renderer/platform/runtime_enabled_features.json5 b/third_party/blink/renderer/platform/runtime_enabled_features.json5
-index 8c338f9bbc9bf..799d0e3a4cf40 100644
 --- a/third_party/blink/renderer/platform/runtime_enabled_features.json5
 +++ b/third_party/blink/renderer/platform/runtime_enabled_features.json5
-@@ -2981,6 +2981,12 @@
-       name: "FontMatchAliasesAsLastResort",
+@@ -3339,6 +3339,12 @@
        status: "stable",
      },
-+    {
+     {
 +      name: "FontSrcLocalMatching",
 +      base_feature: "none",
 +      // No status, as the web platform runtime enabled feature is controlled by
 +      // a Chromium level feature.
 +    },
-     {
++    {
        // crbug.com/393391746
        name: "FontStyleObliqueZeroDegreeAsNormal",
+       status: "stable",
 diff --git a/tools/metrics/histograms/enums.xml b/tools/metrics/histograms/enums.xml
 index 9bac26d5b4b51..fbd3267edd2f2 100644
 --- a/tools/metrics/histograms/enums.xml

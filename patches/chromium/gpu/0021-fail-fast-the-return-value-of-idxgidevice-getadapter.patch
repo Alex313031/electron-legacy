@@ -1,6 +1,10 @@
 Title: Fail fast the return value of IDXGIDevice::GetAdapter
 Upstream-Commit: aa3cdd75f43e6cec2c729021bf3c9e2edb9bc56d (2026/1/31 2:16:35) Fail fast the return value of IDXGIDevice::GetAdapter
 Origin: e3kskoy7wqk/Electron-for-windows-7 v44.2.0 chromium/aa3cdd75f43e6cec2c729021bf3c9e2edb9bc56d.diff
+Rebased-44.13.1: dropped the webgpu_decoder_impl.cc hunk. Electron's cherry-pick
+b60b30bf328e replaced the code it changed with a call to GetActiveAdapterLuid(), and
+that function's GetAdapter check is already made non-fatal by the
+gpu_info_collector_win.cc hunk here.
 
 diff --git a/gpu/command_buffer/service/dawn_context_provider.cc b/gpu/command_buffer/service/dawn_context_provider.cc
 index 4c00abadd1b0b..ebd3e1e238f2d 100644
@@ -63,23 +67,6 @@ index 0b5c778a2d30e..8e0fd823b844e 100644
    Microsoft::WRL::ComPtr<IDXGIFactory2> dxgi_factory;
    dxgi_adapter->GetParent(IID_PPV_ARGS(&dxgi_factory));
    DCHECK(dxgi_factory);
-diff --git a/gpu/command_buffer/service/webgpu_decoder_impl.cc b/gpu/command_buffer/service/webgpu_decoder_impl.cc
-index 96cfbe590bf8e..98c885529ab27 100644
---- a/gpu/command_buffer/service/webgpu_decoder_impl.cc
-+++ b/gpu/command_buffer/service/webgpu_decoder_impl.cc
-@@ -1717,8 +1717,10 @@ wgpu::Adapter WebGPUDecoderImpl::CreatePreferredAdapter(
-   HRESULT hr = d3d11_device.As(&dxgi_device);
-   CHECK_EQ(hr, S_OK);
-   Microsoft::WRL::ComPtr<IDXGIAdapter> dxgi_adapter;
--  hr = dxgi_device->GetAdapter(&dxgi_adapter);
--  CHECK_EQ(hr, S_OK);
-+  if (!SUCCEEDED(dxgi_device->GetAdapter(&dxgi_adapter))) {
-+    LOG(ERROR) << "Failed to get IDXGIAdapter from ANGLE.";
-+    return nullptr;
-+  }
- 
-   DXGI_ADAPTER_DESC adapter_desc;
-   if (!SUCCEEDED(dxgi_adapter->GetDesc(&adapter_desc))) {
 diff --git a/gpu/config/gpu_info_collector_win.cc b/gpu/config/gpu_info_collector_win.cc
 index e0f68da335dd1..315ab815b5ee4 100644
 --- a/gpu/config/gpu_info_collector_win.cc

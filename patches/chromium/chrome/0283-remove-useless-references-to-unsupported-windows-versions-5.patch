@@ -1,6 +1,8 @@
 Title: Remove useless references to unsupported windows versions (5)
 Upstream-Commit: ab240ec5732236f4906e8f3734d07dd643832727 (2017/7/14 6:49:14) Remove useless references to unsupported windows versions (5)
 Origin: e3kskoy7wqk/Electron-for-windows-7 v44.2.0 chromium/ab240ec5732236f4906e8f3734d07dd643832727.diff
+Rebased-44.13.1: chrome_browser_main_win.cc context and offsets refreshed
+(PreCreateThreads gained the update-channel crash keys). No code change.
 
 diff --git a/base/win/startup_information.cc b/base/win/startup_information.cc
 index 9986674a05941..aff52eb794bf3 100644
@@ -63,12 +65,11 @@ index f2d4eff567597..6a45782057d55 100644
          <message name="IDS_DEFAULT_BROWSER_VISUAL_GUIDED_SETTER_PAGE_TITLE" desc="Title of the default browser visual guided setter page.">
            Set Chrome as your default browser
 diff --git a/chrome/browser/chrome_browser_main_win.cc b/chrome/browser/chrome_browser_main_win.cc
-index bdbf29c44f108..96d3b40ed6e5d 100644
 --- a/chrome/browser/chrome_browser_main_win.cc
 +++ b/chrome/browser/chrome_browser_main_win.cc
-@@ -349,7 +349,17 @@ int ChromeBrowserMainPartsWin::PreCreateThreads() {
-         &DumpHungRendererProcessImpl);
-   }
+@@ -581,7 +581,17 @@ int ChromeBrowserMainPartsWin::PreCreate
+   static crash_reporter::CrashKeyString<32> update_cohort_name("cohort-name");
+   update_cohort_name.Set(base::WideToUTF8(details.update_cohort_name()));
  
 -  return ChromeBrowserMainParts::PreCreateThreads();
 +  int rv = ChromeBrowserMainParts::PreCreateThreads();
@@ -85,7 +86,7 @@ index bdbf29c44f108..96d3b40ed6e5d 100644
  }
  
  void ChromeBrowserMainPartsWin::PostCreateThreads() {
-@@ -481,9 +491,16 @@ void ChromeBrowserMainPartsWin::RegisterApplicationRestart(
+@@ -798,9 +808,16 @@ void ChromeBrowserMainPartsWin::Register
  int ChromeBrowserMainPartsWin::HandleIconsCommands(
      const base::CommandLine& parsed_command_line) {
    if (parsed_command_line.HasSwitch(switches::kHideIcons)) {

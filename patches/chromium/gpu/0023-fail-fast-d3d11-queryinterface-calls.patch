@@ -1,6 +1,9 @@
 Title: Fail fast D3D11 QueryInterface calls
 Upstream-Commit: b02e914476cc0359819163489b323c4be3f34ef9 (2025/12/9 4:20:51) Fail fast D3D11 QueryInterface calls
 Origin: e3kskoy7wqk/Electron-for-windows-7 v44.2.0 chromium/b02e914476cc0359819163489b323c4be3f34ef9.diff
+Rebased-44.13.1: dropped the webgpu_decoder_impl.cc hunk, for the same reason as in
+0021: the code is now a call to GetActiveAdapterLuid(), whose QueryInterface check the
+gpu_info_collector_win.cc hunk here already makes non-fatal.
 
 diff --git a/device/vr/openxr/windows/openxr_graphics_binding_d3d11.cc b/device/vr/openxr/windows/openxr_graphics_binding_d3d11.cc
 index fc2fadd5433b4..3402c2aeb4bb4 100644
@@ -199,23 +202,6 @@ index 8e0fd823b844e..6b6dc0c23c03d 100644
    Microsoft::WRL::ComPtr<IDXGIAdapter> dxgi_adapter;
    dxgi_device->GetAdapter(&dxgi_adapter);
    DCHECK(dxgi_adapter);
-diff --git a/gpu/command_buffer/service/webgpu_decoder_impl.cc b/gpu/command_buffer/service/webgpu_decoder_impl.cc
-index 1c6427cd64d20..172834911e75e 100644
---- a/gpu/command_buffer/service/webgpu_decoder_impl.cc
-+++ b/gpu/command_buffer/service/webgpu_decoder_impl.cc
-@@ -1706,8 +1706,10 @@ wgpu::Adapter WebGPUDecoderImpl::CreatePreferredAdapter(
-   }
- 
-   Microsoft::WRL::ComPtr<IDXGIDevice> dxgi_device;
--  HRESULT hr = d3d11_device.As(&dxgi_device);
--  CHECK_EQ(hr, S_OK);
-+  if (!SUCCEEDED(d3d11_device.As(&dxgi_device))) {
-+    LOG(ERROR) << "Failed to get IDXGIDevice from ANGLE.";
-+    return nullptr;
-+  }
-   Microsoft::WRL::ComPtr<IDXGIAdapter> dxgi_adapter;
-   if (!SUCCEEDED(dxgi_device->GetAdapter(&dxgi_adapter))) {
-     LOG(ERROR) << "Failed to get IDXGIAdapter from ANGLE.";
 diff --git a/gpu/config/gpu_info_collector_win.cc b/gpu/config/gpu_info_collector_win.cc
 index e08eb46f056a8..2b76eceaeb066 100644
 --- a/gpu/config/gpu_info_collector_win.cc
