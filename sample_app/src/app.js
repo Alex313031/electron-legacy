@@ -1,4 +1,4 @@
-const { app, BrowserWindow, dialog, ipcMain, Menu, nativeTheme, systemPreferences, Tray } = require('electron');
+const { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, nativeTheme, systemPreferences, Tray } = require('electron');
 const electronLog = require('electron-log');
 // electron-context-menu v4+ is ESM-only, so require() yields its module
 // namespace and the function lives on .default
@@ -476,10 +476,32 @@ function handleTray() {
   electronLog.info('Created tray icon from ' + trayIcon);
 }
 
+// The app's icon for a menu item, at the size Windows draws menu images.
+//
+// Resized on purpose. An image made from an .ico is as large as the largest
+// entry in the file, 256px here, and a menu item draws its icon at whatever
+// size it is given, so the unresized image fills the screen. That is upstream
+// Electron's behavior too, and the tray itself is not affected: it asks for
+// the small icon by size.
+function menuIcon() {
+  const image = nativeImage.createFromPath(isWin
+    ? path.join(__dirname, 'imgs/icon.ico')
+    : path.join(__dirname, 'imgs/icon64.png'));
+  if (image.isEmpty()) {
+    electronLog.warn('Tray: no icon for the menu, the image did not load');
+    return undefined;
+  }
+  return image.resize({ width: 16, height: 16, quality: 'best' });
+}
+
 function buildTrayMenu() {
   return Menu.buildFromTemplate([
     {
+      // With the app's icon beside it, as tray menus usually have. Menu item
+      // images are drawn by Chromium's own menu code, not by the shell, so
+      // this is a separate thing to see working on an old Windows.
       label: 'Show ' + appName,
+      icon: menuIcon(),
       click() {
         showFromTray();
       }
