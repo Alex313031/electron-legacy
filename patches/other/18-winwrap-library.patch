@@ -70,10 +70,10 @@ index 3f29da4cf6..deacbac9fa 100644
 +  # can be consumed by projects other than this one.
 +  #
 +  # Pinned to a commit, not a branch, so the patch series alone reproduces a
-+  # build: this is winwrap 0.5.2. Bump it here, and WINWRAP_REV in
++  # build: this is winwrap 0.5.9. Bump it here, and WINWRAP_REV in
 +  # patches/node/build_node.sh with it, to take a newer one.
 +  'src/third_party/winwrap': {
-+      'url': 'https://github.com/Alex313031/winwrap.git' + '@' + '45c855ee3ad3c67ba14defc0d62ec60ecb429da0',
++      'url': 'https://github.com/Alex313031/winwrap.git' + '@' + '0159eb2a3ef0e485e54860deab3f3ac95f13f739',
 +      'condition': 'checkout_win',
 +  },
 +
