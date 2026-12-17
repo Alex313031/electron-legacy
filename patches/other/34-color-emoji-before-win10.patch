@@ -1,0 +1,274 @@
+Title: Draw colour emoji fonts on Windows that cannot draw them
+Origin: electron-legacy (this repo)
+Status: NOT APPLIED. Kept for reference only; it is not in the series.
+
+It builds (44.13.1), but colour emoji do not show with it. And there is no
+regression to fix: Chromium 49 on XP and Chromium 109 on Windows 7 drew emoji
+in black and white too, which is what this fork, Thorium Legacy and Chromium
+Rework do with the outline Noto Emoji font installed (assets/fonts). What
+follows is the description as it was written, of what the patch was meant to
+do.
+
+On Windows 7 and earlier an emoji in a web page is a blank space or a box. An
+outline emoji font can be installed to get black and white ones; a colour one,
+Noto Color Emoji, loads and shows nothing at all.
+
+The reason is that an installed font is drawn by the system, and no Windows
+before 10 can draw that font. Noto Color Emoji is a CBDT font: each glyph is a
+PNG and the outline table is empty. DirectWrite learned to draw those PNGs in
+Windows 10 1607 (sbix came with them, and COLR layers in 8.1), and GDI, which
+is what there is on XP, never did. Skia's DirectWrite backend asks DirectWrite
+for the image through IDWriteFontFace4, finds no such interface, and draws the
+outline, which is empty. The font does map the character, so nothing falls
+back to a font that could have drawn it.
+
+Chromium has a rasteriser of its own for all three colour formats, Fontations,
+and already uses it on Windows for this very case: a *web* font in a format
+the system's DirectWrite is too old for is given to Fontations and not to
+DirectWrite (web_font_typeface_factory.cc). This patch sends an installed font
+the same way:
+
+1. FontCache::CreateFontPlatformData. Once the font manager has matched a
+   family, a typeface that has a CBDT, sbix or COLR table the running Windows
+   cannot draw is replaced by a Fontations typeface made from the same font
+   file. The system's typeface is still what finds the font; only the drawing
+   changes hands. One replacement is kept for each font, and the file is used
+   as the system already has it mapped, not copied.
+
+   Which Windows cannot draw what: COLR before 8.1, CBDT and sbix before 10
+   1607, and all three wherever text goes through GDI and not DirectWrite. A
+   font without those tables is never touched, and from Windows 10 1607 on
+   the check returns before looking at any font, so nothing changes there.
+
+2. The emoji fallback list. Blink asks for "Segoe UI Emoji", then "Segoe UI
+   Symbol", by name. "Noto Color Emoji" is added, so the font can be installed
+   as Google ships it, with no renaming. Before 8.1 it is asked for first: a
+   "Segoe UI Emoji" there is not Microsoft's, which does not exist for those
+   systems, but something installed under that name, usually the black and
+   white Noto Emoji.
+
+To use it: install NotoColorEmoji.ttf (https://github.com/googlefonts/noto-emoji,
+SIL OFL) through the Fonts control panel, and restart.
+
+What this does not cover: text drawn by the browser's own UI and by native
+controls, which does not go through Blink's font cache; and printing to a
+device that wants the glyphs from the system.
+
+diff --git a/third_party/blink/renderer/platform/fonts/win/font_cache_skia_win.cc b/third_party/blink/renderer/platform/fonts/win/font_cache_skia_win.cc
+--- a/third_party/blink/renderer/platform/fonts/win/font_cache_skia_win.cc
++++ b/third_party/blink/renderer/platform/fonts/win/font_cache_skia_win.cc
+@@ -35,6 +35,7 @@
+ #include <ft2build.h>
+ #include <unicode/uscript.h>
+ 
++#include <map>
+ #include <memory>
+ #include <string>
+ #include <utility>
+@@ -42,7 +43,10 @@
+ #include "base/debug/alias.h"
+ #include "base/feature_list.h"
+ #include "base/metrics/histogram_functions.h"
++#include "base/no_destructor.h"
++#include "base/synchronization/lock.h"
+ #include "base/trace_event/trace_event.h"
++#include "base/win/windows_version.h"
+ #include "skia/ext/font_utils.h"
+ #include "third_party/blink/public/common/thread_safe_browser_interface_broker_proxy.h"
+ #include "third_party/blink/public/platform/platform.h"
+@@ -61,8 +65,11 @@
+ #include "third_party/blink/renderer/platform/wtf/std_lib_extras.h"
+ #include "third_party/blink/renderer/platform/wtf/text/atomic_string.h"
+ #include "third_party/blink/renderer/platform/wtf/wtf.h"
++#include "third_party/skia/include/core/SkData.h"
++#include "third_party/skia/include/core/SkFontArguments.h"
+ #include "third_party/skia/include/core/SkFontMgr.h"
+ #include "third_party/skia/include/core/SkStream.h"
++#include "third_party/skia/include/ports/SkTypeface_fontations.h"
+ #include "third_party/skia/include/ports/SkTypeface_win.h"
+ 
+ namespace blink {
+@@ -88,6 +95,136 @@ int32_t EnsureMinimumFontHeightIfNeeded(
+   return ((font_height < 12.0f) && (GetACP() == 936)) ? 12.0f : font_height;
+ }
+ 
++// --- Colour fonts the system cannot draw -----------------------------------
++//
++// A system font is drawn by the system: DirectWrite, or GDI where there is no
++// DirectWrite. Neither draws a colour glyph on the older Windows this fork
++// runs on. DirectWrite learned COLR layers in Windows 8.1 and the embedded
++// PNGs of CBDT and sbix in Windows 10 1607, and GDI never learned any of
++// them. Such a font still loads there, and what is drawn is its outlines --
++// which in a bitmap font like Noto Color Emoji are empty, so every emoji is
++// a blank space, and since the font does have the character nothing falls
++// back to one that could draw it.
++//
++// Chromium already has a rasteriser of its own that reads all three formats,
++// Fontations, and already uses it on Windows for exactly this: a web font in
++// a format the system's DirectWrite is too old for goes to it and not to
++// DirectWrite (see web_font_typeface_factory.cc). This does the same for an
++// installed font. The typeface the font manager matched is kept for what it
++// is good for, which is finding the file, and a Fontations typeface is made
++// from that file's bytes and used in its place.
++//
++// Only for a font that has one of those tables, and only where the system
++// cannot draw it. Every other font, and every font on a current Windows, is
++// drawn by the system exactly as before.
++
++constexpr SkFontTableTag kCbdtTag = SkSetFourByteTag('C', 'B', 'D', 'T');
++constexpr SkFontTableTag kSbixTag = SkSetFourByteTag('s', 'b', 'i', 'x');
++constexpr SkFontTableTag kColrTag = SkSetFourByteTag('C', 'O', 'L', 'R');
++
++bool HasTable(const SkTypeface& typeface, SkFontTableTag tag) {
++  return typeface.getTableSize(tag) > 0;
++}
++
++// Whether this Windows draws every colour format there is to draw, in which
++// case no font needs looking at. Asked first because it is the answer on
++// every current system and costs nothing.
++bool SystemDrawsColorFonts() {
++  return FontCache::useDirectWrite() &&
++         base::win::GetVersion() >= base::win::Version::WIN10_RS1;
++}
++
++// Whether `typeface` keeps its glyphs in a colour format that the system it
++// is running on cannot draw. See above for which Windows draws which.
++bool HasColorGlyphsSystemCannotDraw(const SkTypeface& typeface) {
++  if (!FontCache::useDirectWrite()) {
++    return HasTable(typeface, kCbdtTag) || HasTable(typeface, kSbixTag) ||
++           HasTable(typeface, kColrTag);
++  }
++  if (base::win::GetVersion() < base::win::Version::WIN8_1 &&
++      HasTable(typeface, kColrTag)) {
++    return true;
++  }
++  return HasTable(typeface, kCbdtTag) || HasTable(typeface, kSbixTag);
++}
++
++// The whole font file as one block. A colour bitmap font is large -- Noto
++// Color Emoji is ten megabytes -- and the system's stream for it is already
++// the file mapped into memory, so that mapping is used where it stands and
++// the stream kept for as long as the data is. Copied only if the stream has
++// no memory behind it.
++sk_sp<SkData> FontFileData(std::unique_ptr<SkStreamAsset> stream) {
++  const size_t length = stream->getLength();
++  if (length == 0) {
++    return nullptr;
++  }
++  if (const void* base = stream->getMemoryBase()) {
++    SkStreamAsset* kept = stream.release();
++    return SkData::MakeWithProc(
++        base, length,
++        [](const void*, void* context) {
++          delete static_cast<SkStreamAsset*>(context);
++        },
++        kept);
++  }
++  return SkData::MakeFromStream(stream.get(), length);
++}
++
++// `typeface`, or a Fontations typeface of the same font where that is what
++// it takes to draw it.
++sk_sp<SkTypeface> WithColorGlyphsDrawn(sk_sp<SkTypeface> typeface) {
++  if (!typeface || SystemDrawsColorFonts()) {
++    return typeface;
++  }
++
++  // One replacement for each font, however many sizes and styles of it are
++  // asked for: each would otherwise be its own typeface with its own glyph
++  // caches. The system's typeface is held alongside so that its ID, which is
++  // the key, cannot be given to another font. Fonts that are not replaced
++  // are not remembered; there are a great many of those and asking again is
++  // three table lookups.
++  struct Replacement {
++    sk_sp<SkTypeface> system;
++    sk_sp<SkTypeface> fontations;
++  };
++  static base::NoDestructor<base::Lock> lock;
++  static base::NoDestructor<std::map<SkTypefaceID, Replacement>> replacements;
++  const SkTypefaceID id = typeface->uniqueID();
++  {
++    base::AutoLock locked(*lock);
++    auto found = replacements->find(id);
++    if (found != replacements->end()) {
++      return found->second.fontations;
++    }
++  }
++
++  if (!HasColorGlyphsSystemCannotDraw(*typeface)) {
++    return typeface;
++  }
++  int ttc_index = 0;
++  std::unique_ptr<SkStreamAsset> stream = typeface->openStream(&ttc_index);
++  if (!stream) {
++    return typeface;
++  }
++  sk_sp<SkData> data = FontFileData(std::move(stream));
++  if (!data) {
++    return typeface;
++  }
++  sk_sp<SkTypeface> fontations = SkTypeface_Make_Fontations(
++      std::move(data), SkFontArguments().setCollectionIndex(ttc_index));
++  if (!fontations) {
++    // Not a font Fontations can read. Outlines from the system are better
++    // than nothing at all.
++    return typeface;
++  }
++
++  base::AutoLock locked(*lock);
++  // Another thread may have got here first; its typeface is the one in use.
++  auto inserted = replacements->try_emplace(
++      id, Replacement{std::move(typeface), std::move(fontations)});
++  return inserted.first->second.fontations;
++}
++
+ // Test-only code for matching sideloaded fonts by postscript name. This
+ // implementation is incomplete, as it does not match the full font name and
+ // only uses FT_Get_Postscript_Name, which returns an ASCII font name. This is
+@@ -613,6 +750,10 @@ const FontPlatformData* FontCache::Creat
+     }
+   }
+ 
++  // A colour font this Windows cannot draw is drawn by Chromium instead. After
++  // the family has been matched and checked, which is the system's to do.
++  typeface = WithColorGlyphsDrawn(std::move(typeface));
++
+   bool synthetic_bold_requested =
+       (font_description.Weight() >= kBoldThreshold && !typeface->isBold()) ||
+       font_description.IsSyntheticBold();
+diff --git a/third_party/blink/renderer/platform/fonts/win/font_fallback_win.cc b/third_party/blink/renderer/platform/fonts/win/font_fallback_win.cc
+--- a/third_party/blink/renderer/platform/fonts/win/font_fallback_win.cc
++++ b/third_party/blink/renderer/platform/fonts/win/font_fallback_win.cc
+@@ -37,6 +37,7 @@
+ 
+ #include "base/check_op.h"
+ #include "base/no_destructor.h"
++#include "base/win/windows_version.h"
+ #include "third_party/blink/renderer/platform/fonts/font_cache.h"
+ #include "third_party/blink/renderer/platform/fonts/font_fallback_priority.h"
+ #include "third_party/blink/renderer/platform/text/icu_error.h"
+@@ -338,12 +339,23 @@ UScriptCode GetScript(int ucs4) {
+ 
+ const char* AvailableColorEmojiFont(const SkFontMgr& font_manager) {
+   static const char* const kEmojiFonts[] = {"Segoe UI Emoji",
++                                            "Noto Color Emoji",
+                                             "Segoe UI Symbol"};
++  // Before Windows 8.1 there is no Segoe UI Emoji, and a font of that name
++  // is one somebody installed under it; the usual one is the outline Noto
++  // Emoji, which is black and white. Noto Color Emoji, installed as itself,
++  // is in colour (drawn by Fontations, see WithColorGlyphsDrawn() in
++  // font_cache_skia_win.cc) and so is asked for first there. From 8.1 on the
++  // system's own font comes first, as it always has.
++  static const char* const kEmojiFontsBeforeWin81[] = {
++      "Noto Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol"};
+   static const char* emoji_font = nullptr;
+   // `std::once()` may cause hangs. crbug.com/349456407
+   static bool initialized = false;
+   if (!initialized) {
+-    emoji_font = FirstAvailableFont(kEmojiFonts, font_manager);
++    emoji_font = base::win::GetVersion() < base::win::Version::WIN8_1
++                     ? FirstAvailableFont(kEmojiFontsBeforeWin81, font_manager)
++                     : FirstAvailableFont(kEmojiFonts, font_manager);
+     initialized = true;
+   }
+   return emoji_font;
