@@ -75,9 +75,9 @@ file, so it looks fine, and `apply_series` skips any patch that reverse-applies
 cleanly, so an incremental tree, where it is already applied, never retries it.
 It breaks the first time somebody applies the whole series in order from
 scratch, which may be weeks later and on somebody else's machine. Both
-`other/16` and `other/22` were generated this way and broke exactly that way:
-16 had swallowed three `chromium/ui/` patches' edits to `gl_features.cc` and was
-four hunks where it needed one line; 22 had swallowed
+`other/15` and `other/21` were generated this way and broke exactly that way:
+15 had swallowed three `chromium/ui/` patches' edits to `gl_features.cc` and was
+four hunks where it needed one line; 21 had swallowed
 `chromium/sandbox/0202`'s thunk-selection rewrite into a single hunk of
 `interception.cc`.
 
@@ -94,7 +94,7 @@ Prepend `diff --git a/<path> b/<path>` so `git apply` sees a normal patch.
 
 Picking your hunks out of a `git diff` **is not a substitute**. A hunk is a
 region, not a change: one hunk can hold your three lines and another patch's
-forty, and keeping it keeps both. That is precisely how `other/22` broke.
+forty, and keeping it keeps both. That is precisely how `other/21` broke.
 
 For a file inside a nested git repo (`electron/`, `third_party/angle/`,
 `third_party/electron_node/`), `git diff` from `checkout/src` does not see it

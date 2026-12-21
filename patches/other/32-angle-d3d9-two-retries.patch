@@ -19,7 +19,7 @@ Three attempts now: the first and two retries, and no sleep after the last,
 so a machine with nothing to offer is done in two tenths of a second. A
 driver that is slow to come up still gets its two retries.
 
-The failure is handled as before, by the check patch 20 added after the loop;
+The failure is handled as before, by the check patch 19 added after the loop;
 only the count and the message change.
 
 Tested with 44.12.1 on Windows XP, Server 2003 and Vista: the window is up

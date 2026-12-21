@@ -14,7 +14,7 @@
      `patches/other/03`), without which a cross-OS build ships host binaries in `mksnapshot.zip`
  - Linux and macOS builds
  - `wow_helper.exe` is a prebuilt 64-bit binary restored by `patches/chromium/sandbox/0299` and
-   now shipped by `patches/other/22`. It is the one file a 32-bit build needs on a 64-bit XP or
+   now shipped by `patches/other/21`. It is the one file a 32-bit build needs on a 64-bit XP or
    Vista host, and nothing verifies it is present: a packaging change that drops it brings back a
    silent sandbox failure on exactly the platform least likely to be tested. Worth a line in
    `tools/check_win_imports.py`'s caller, or a dist content check
@@ -33,14 +33,14 @@
    so `GetDeviceCaps` answers `D3DERR_NOTAVAILABLE` and ANGLE's D3D9 renderer is rejected before
    it does anything. That says nothing about `patches/other/11-angle-d3d9-port.patch` either way.
    Real XP hardware with a vendor driver, or Guest Additions 4.3.x, would be the first real test.
-   `patches/other/19` is needed for it too -- `d3dcompiler_47.dll` from the SDK cannot load on XP,
+   `patches/other/18` is needed for it too -- `d3dcompiler_47.dll` from the SDK cannot load on XP,
    so ANGLE has to fall back to the DirectX redistributable's `d3dcompiler_43.dll` -- but that
    blocker only shows up once a device exists to compile shaders for
- - Re-check the Vista GPU process crash. It was last seen before `patches/other/20` and `21`
+ - Re-check the Vista GPU process crash. It was last seen before `patches/other/19` and `20`
    landed, so the "Reinitialized the GPU process after a crash" note below may describe a symptom
    that no longer occurs -- D3D9 getting far enough to crash, where it is now either reported
    properly or replaced by SwiftShader. Confirm before spending time on it
- - Find out which GL backend each OS actually ends up on. `patches/other/21` makes the fall back to
+ - Find out which GL backend each OS actually ends up on. `patches/other/20` makes the fall back to
    SwiftShader automatic, and it works, but it is silent by design -- so "it renders" does not say
    whether a machine got D3D9 or software. `chrome://gpu` per OS would turn the matrix below from
    "launches" into something meaningful, and would tell us whether the D3D9 port is carrying any
@@ -61,7 +61,7 @@
    `if_indextoname`/`if_nametoindex` are `getaddrinfo.c`'s IPv6 scope-id path, and
    `SHGetKnownFolderPath` is the crash-dump folder fallback in `process.c` that runs only when a
    registry read fails. `Shell_NotifyIconGetRect` is worth knowing about while testing the tray
- - Keep the sandbox diagnostics in `patches/other/22-legacy-sandbox.patch`. Unlike the delay-load
+ - Keep the sandbox diagnostics in `patches/other/21-legacy-sandbox.patch`. Unlike the delay-load
    dialog that was dropped for the 44.11.3 release, they only replace a DLOG a release build
    discards, and a path that logs nothing at all, so they cost one ERROR line on a failure that
    currently produces silence. `patches/other/` leaves 15 unused rather than renumbering, because

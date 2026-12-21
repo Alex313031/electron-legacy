@@ -3,7 +3,7 @@ Origin: electron-legacy (this repo)
 
 The home for source changes legacy Windows needs that are not winwrap's job.
 winwrap substitutes missing Win32 functions wholesale (see
-18-winwrap-library.patch); this patch is for the cases better answered where
+17-winwrap-library.patch); this patch is for the cases better answered where
 the call is made.
 
 First of those: Electron calls shell32's SetCurrentProcessExplicitAppUserModelID

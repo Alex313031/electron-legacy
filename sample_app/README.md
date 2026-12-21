@@ -12,7 +12,7 @@ double-click and a screenshot. It reports:
    [`isAeroGlassEnabled`](../patches/other/10-restore-isaeroglassenabled.patch),
    and whether the renderer really came up sandboxed.
  - **GPU / WebGL**: context availability and the *unmasked* renderer string.
-   That string is the point: `patches/other/21` falls back to SwiftShader
+   That string is the point: `patches/other/20` falls back to SwiftShader
    silently, so "it renders" does not say whether a machine got real D3D9 or
    software, and this does.
  - **Codecs**: `canPlayType` and `MediaSource.isTypeSupported` for HEVC, AC-3,
